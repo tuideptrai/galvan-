@@ -22,7 +22,7 @@ jobs:
 
       - name: Unpack Galvan source
         run: |
-          archive=ben10-galvan-huy-galvan-ui-remake-v3.zip
+          archive=ben10-galvan-huy-galvan-lowend-framegen-v4.zip
           if [[ ! -f "$archive" ]]; then
             echo "Updated source archive is missing from the repository root."
             exit 1
