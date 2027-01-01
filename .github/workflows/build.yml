@@ -64,6 +64,9 @@ jobs:
           apk_dir="$project_dir/app/build/outputs/apk/release"
           apk_unsigned="$(find "$apk_dir" -maxdepth 1 -type f -name '*unsigned.apk' -print -quit)"
           if [[ -z "$apk_unsigned" ]]; then
+            apk_unsigned="$apk_dir/app-release.apk"
+          fi
+          if [[ ! -f "$apk_unsigned" ]]; then
             echo "Release APK was not produced."
             find "$apk_dir" -maxdepth 1 -type f -print
             exit 1
