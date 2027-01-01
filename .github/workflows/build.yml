@@ -1,16 +1,20 @@
 name: Build Huy Galvan APK
 
+
 on:
   push:
     branches: [main, master]
   workflow_dispatch:
 
+
 permissions:
   contents: read
+
 
 concurrency:
   group: huy-galvan-apk-main
   cancel-in-progress: true
+
 
 jobs:
   build:
@@ -20,9 +24,10 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
+
       - name: Unpack Galvan source
         run: |
-          archive=ben10-galvan-huy-galvan-start-safe-v5.zip
+          archive=ben10-galvan-huy-galvan-itch-data-install-v6.zip
           if [[ ! -f "$archive" ]]; then
             echo "Updated source archive is missing from the repository root."
             exit 1
@@ -30,58 +35,8 @@ jobs:
           mkdir -p source
           unzip -q -o "$archive" -d source
 
+
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
-
-      - name: Set up Gradle 8.7
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.7'
-
-      - name: Install Android SDK components
-        run: |
-          SDK_MGR="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-          yes | "$SDK_MGR" --licenses >/dev/null 2>&1 || true
-          "$SDK_MGR" "platform-tools" "platforms;android-34" "build-tools;34.0.0" "ndk;26.3.11579264" "cmake;3.22.1"
-
-      - name: Find and build Release APK
-        shell: bash
-        run: |
-          settings="$(find source -type f -name settings.gradle.kts -not -path '*/.gradle/*' -print | head -n 1)"
-          if [[ -z "$settings" ]]; then
-            echo "No settings.gradle.kts found in the source archive."
-            exit 1
-          fi
-          project_dir="$(dirname "$settings")"
-          if [[ ! -f "$project_dir/app/build.gradle.kts" ]]; then
-            echo "Android app module not found next to $settings."
-            exit 1
-          fi
-          gradle --no-daemon --stacktrace -p "$project_dir" assembleRelease
-          apk_dir="$project_dir/app/build/outputs/apk/release"
-          apk_unsigned="$(find "$apk_dir" -maxdepth 1 -type f -name '*unsigned.apk' -print -quit)"
-          if [[ -z "$apk_unsigned" ]]; then
-            apk_unsigned="$apk_dir/app-release.apk"
-          fi
-          if [[ ! -f "$apk_unsigned" ]]; then
-            echo "Release APK was not produced."
-            find "$apk_dir" -maxdepth 1 -type f -print
-            exit 1
-          fi
-          keystore="$RUNNER_TEMP/huy-galvan-share.jks"
-          aligned="$RUNNER_TEMP/huy-galvan-aligned.apk"
-          keytool -genkeypair -keystore "$keystore" -storepass shareonly123 -alias share -keypass shareonly123 -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Huy Galvan"
-          "$ANDROID_HOME/build-tools/34.0.0/zipalign" -f -p 4 "$apk_unsigned" "$aligned"
-          "$ANDROID_HOME/build-tools/34.0.0/apksigner" sign --ks "$keystore" --ks-pass pass:shareonly123 --key-pass pass:shareonly123 --out "$apk_dir/Huy-Galvan.apk" "$aligned"
-          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify "$apk_dir/Huy-Galvan.apk"
-
-      - name: Upload shareable APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: Huy-Galvan-APK
-          path: '**/app/build/outputs/apk/release/Huy-Galvan.apk'
-          if-no-files-found: error
-          retention-days: 14
