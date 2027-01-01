@@ -22,12 +22,13 @@ jobs:
 
       - name: Unpack Galvan source
         run: |
-          if [[ ! -f ben10-galvan-huy-galvan-source.zip ]]; then
-            echo "Source archive is missing from the repository root."
+          archive=ben10-galvan-huy-galvan-ui-refresh.zip
+          if [[ ! -f "$archive" ]]; then
+            echo "Updated source archive is missing from the repository root."
             exit 1
           fi
           mkdir -p source
-          unzip -q -o ben10-galvan-huy-galvan-source.zip -d source
+          unzip -q -o "$archive" -d source
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
